@@ -42,15 +42,19 @@
       font-weight: normal;
     }
     #lb-toggle {
-      background: rgba(255, 180, 0, 0.9);
+      background: rgba(255, 180, 0, 0.95);
       color: #111;
       border: none;
       border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 14px;
+      min-width: 36px;
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 15px;
       font-weight: bold;
       cursor: pointer;
       line-height: 1;
+      touch-action: manipulation;
+      flex-shrink: 0;
     }
     #pad {
       position: fixed;
@@ -86,12 +90,15 @@
     .overlay-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(10, 12, 16, 0.86);
+      width: 100vw;
+      height: 100dvh;
+      background: rgba(10, 12, 16, 0.9);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      z-index: 30;
+      padding: 16px;
+      overflow-y: auto;
+      z-index: 50;
     }
     .overlay-backdrop.hidden {
       display: none;
@@ -99,6 +106,8 @@
     .panel {
       width: 100%;
       max-width: 380px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
       background: #20262e;
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.16);
@@ -139,6 +148,7 @@
       font-size: 14px;
       font-weight: bold;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .btn-primary {
       background: #ffb400;
@@ -152,7 +162,7 @@
       list-style: none;
       margin: 12px 0 16px 0;
       padding: 0;
-      max-height: 300px;
+      max-height: 280px;
       overflow-y: auto;
     }
     #leaderboard-list li {
@@ -243,7 +253,6 @@
         .slice(0, 10);
     }
 
-    // Adds points to an existing player (case-insensitive key) or creates a new player entry
     function addPointsForPlayer(rawName, deltaPoints) {
       const cleanName = (rawName || "").trim();
       if (!cleanName) return;
@@ -337,9 +346,14 @@
       refreshScoreHUD();
     });
 
-    loginViewLbBtn.addEventListener("click", () => {
+    loginViewLbBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       renderLeaderboardModal();
       leaderboardModal.classList.remove("hidden");
+    });
+
+    lbToggleBtn.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
     });
 
     lbToggleBtn.addEventListener("click", (e) => {
@@ -347,11 +361,13 @@
       openLeaderboard();
     });
 
-    closeLbBtn.addEventListener("click", () => {
+    closeLbBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       closeLeaderboard();
     });
 
-    switchPlayerBtn.addEventListener("click", () => {
+    switchPlayerBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       leaderboardModal.classList.add("hidden");
       loginModal.classList.remove("hidden");
       gamePaused = true;
