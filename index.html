@@ -202,7 +202,7 @@
     gunMuzzle.position.set(0, 0.03, -1.44);
     ak47.add(gunMuzzle);
 
-    camera.position.set(0, 4.2, 7.5);
+    camera.position.set(0, 5.5, 11.5);
     camera.lookAt(0, 1.5, 0);
 
     // Controls: Virtual stick (mouse + touch) + WASD/Arrow keys
@@ -367,8 +367,8 @@
       }
 
       const isPortrait = window.innerHeight > window.innerWidth;
-      const camZOffset = isPortrait ? 10.5 : 7.5;
-      const camYOffset = isPortrait ? 5.2 : 4.2;
+      const camZOffset = isPortrait ? 11.5 : 7.5;
+      const camYOffset = isPortrait ? 5.5 : 4.2;
       camera.position.set(player.position.x, camYOffset, player.position.z + camZOffset);
       camera.lookAt(player.position.x, 1.5, player.position.z);
 
