@@ -37,19 +37,6 @@
       font-size: 13px;
       z-index: 10;
     }
-    #rotate-msg {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #111;
-      color: #fff;
-      z-index: 20;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      font-size: 20px;
-    }
     #pad {
       position: fixed;
       bottom: 20px;
@@ -86,7 +73,6 @@
 <body>
   <div id="status">Loading 3D...</div>
   <div id="score">Score: 0</div>
-  <div id="rotate-msg">Rotate your device to <strong>Landscape Mode</strong> to play</div>
   <div id="pad"><div id="stick"></div></div>
   <div id="fire-hint">Desktop: WASD + Click | Mobile: Right Stick + Tap</div>
 
@@ -94,14 +80,6 @@
     import * as THREE from "https://esm.sh/three@0.160.0";
 
     const statusEl = document.getElementById("status");
-    const rotateMsg = document.getElementById("rotate-msg");
-
-    function checkOrientation() {
-      const isTouchDevice = navigator.maxTouchPoints > 0;
-      rotateMsg.style.display = (isTouchDevice && window.innerHeight > window.innerWidth) ? "flex" : "none";
-    }
-    checkOrientation();
-    window.addEventListener("resize", checkOrientation);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x20262e);
@@ -171,7 +149,6 @@
 
     const pRightArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.24), playerShirtMat);
     pRightArm.position.set(0.48, 1.325, 0);
-    // Angle right arm slightly forward toward the AK-47 grip/receiver
     pRightArm.rotation.x = -0.35;
 
     const pHead = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), playerBlankFaceMat);
@@ -389,7 +366,10 @@
         player.rotation.y = Math.atan2(-moveX, -moveZ);
       }
 
-      camera.position.set(player.position.x, 4.2, player.position.z + 7.5);
+      const isPortrait = window.innerHeight > window.innerWidth;
+      const camZOffset = isPortrait ? 10.5 : 7.5;
+      const camYOffset = isPortrait ? 5.2 : 4.2;
+      camera.position.set(player.position.x, camYOffset, player.position.z + camZOffset);
       camera.lookAt(player.position.x, 1.5, player.position.z);
 
       for (let i = balls.length - 1; i >= 0; i--) {
