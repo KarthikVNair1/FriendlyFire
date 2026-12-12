@@ -14,28 +14,43 @@
       touch-action: none;
       font-family: sans-serif;
     }
-    #score {
+    #score-box {
       position: fixed;
       top: 12px;
-      right: 16px;
+      left: 12px;
       color: #fff;
-      background: rgba(0, 0, 0, 0.65);
-      padding: 8px 14px;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 8px 12px;
       border-radius: 8px;
-      font-size: 18px;
+      font-size: 14px;
       font-weight: bold;
-      z-index: 10;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 24px);
     }
-    #status {
-      position: fixed;
-      top: 12px;
-      left: 16px;
+    #best-summary {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #current-player-tag {
       color: #ffd166;
-      background: rgba(0, 0, 0, 0.65);
-      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: normal;
+    }
+    #lb-toggle {
+      background: rgba(255, 180, 0, 0.9);
+      color: #111;
+      border: none;
       border-radius: 6px;
-      font-size: 13px;
-      z-index: 10;
+      padding: 4px 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      line-height: 1;
     }
     #pad {
       position: fixed;
@@ -68,19 +83,284 @@
       z-index: 10;
       pointer-events: none;
     }
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 16, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+    }
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+    .panel {
+      width: 100%;
+      max-width: 380px;
+      background: #20262e;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .panel h2 {
+      margin: 0 0 8px 0;
+      font-size: 20px;
+    }
+    .panel p {
+      margin: 0 0 14px 0;
+      color: #cfd6e0;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .panel input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #14181d;
+      color: #fff;
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+    .btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: #ffb400;
+      color: #111;
+    }
+    .btn-secondary {
+      background: #333c48;
+      color: #fff;
+    }
+    #leaderboard-list {
+      list-style: none;
+      margin: 12px 0 16px 0;
+      padding: 0;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    #leaderboard-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .rank-badge {
+      color: #ffd166;
+      font-weight: bold;
+      margin-right: 8px;
+    }
+    .pts-badge {
+      font-weight: bold;
+      color: #7ee787;
+    }
   </style>
 </head>
 <body>
-  <div id="status">Loading 3D...</div>
-  <div id="score">Score: 0</div>
+  <div id="score-box">
+    <div>
+      <div id="best-summary">Best: — (0)</div>
+      <div id="current-player-tag">Player: Guest · Run: 0</div>
+    </div>
+    <button id="lb-toggle" type="button" title="View Top 10 Leaderboard" aria-label="View Top 10 Leaderboard">▼</button>
+  </div>
+
   <div id="pad"><div id="stick"></div></div>
   <div id="fire-hint">Desktop: WASD + Click | Mobile: Right Stick + Tap</div>
+
+  <!-- Login Overlay -->
+  <div id="login-modal" class="overlay-backdrop">
+    <div class="panel">
+      <h2>Player Login</h2>
+      <p>Enter your name to start. Re-entering the same name (for example, <strong>arun</strong>) updates that player's points.</p>
+      <form id="login-form">
+        <input id="player-name-input" type="text" maxlength="24" placeholder="Enter your name (e.g., arun)" required />
+        <div class="btn-row">
+          <button class="btn btn-primary" type="submit">Start Playing</button>
+          <button id="login-view-lb" class="btn btn-secondary" type="button">Top 10</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top 10 Ranked Leaderboard Overlay -->
+  <div id="leaderboard-modal" class="overlay-backdrop hidden">
+    <div class="panel">
+      <h2>Top 10 Players</h2>
+      <p>Ranked from highest to lowest score. Same names merge and update their points.</p>
+      <ul id="leaderboard-list"></ul>
+      <div class="btn-row">
+        <button id="close-lb-btn" class="btn btn-primary" type="button">Back to Game</button>
+        <button id="switch-player-btn" class="btn btn-secondary" type="button">Switch Player</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module">
     import * as THREE from "https://esm.sh/three@0.160.0";
 
-    const statusEl = document.getElementById("status");
+    const STORAGE_KEY = "xz_soldier_arena_scores_v1";
 
+    function loadScores() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveScores(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    function getRankedTop10() {
+      return [...loadScores()]
+        .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
+        .slice(0, 10);
+    }
+
+    // Adds points to an existing player (case-insensitive key) or creates a new player entry
+    function addPointsForPlayer(rawName, deltaPoints) {
+      const cleanName = (rawName || "").trim();
+      if (!cleanName) return;
+      const key = cleanName.toLowerCase();
+      const scores = loadScores();
+      const existing = scores.find((entry) => entry.key === key);
+
+      if (existing) {
+        existing.points += deltaPoints;
+        existing.name = cleanName;
+      } else {
+        scores.push({ key, name: cleanName, points: deltaPoints });
+      }
+      saveScores(scores);
+    }
+
+    let currentPlayerName = "";
+    let runScore = 0;
+    let gamePaused = true;
+
+    const bestSummaryEl = document.getElementById("best-summary");
+    const currentPlayerTagEl = document.getElementById("current-player-tag");
+    const loginModal = document.getElementById("login-modal");
+    const loginForm = document.getElementById("login-form");
+    const playerNameInput = document.getElementById("player-name-input");
+    const loginViewLbBtn = document.getElementById("login-view-lb");
+    const leaderboardModal = document.getElementById("leaderboard-modal");
+    const leaderboardListEl = document.getElementById("leaderboard-list");
+    const lbToggleBtn = document.getElementById("lb-toggle");
+    const closeLbBtn = document.getElementById("close-lb-btn");
+    const switchPlayerBtn = document.getElementById("switch-player-btn");
+
+    function refreshScoreHUD() {
+      const top10 = getRankedTop10();
+      if (top10.length > 0) {
+        bestSummaryEl.textContent = `Best: ${top10[0].name} (${top10[0].points})`;
+      } else {
+        bestSummaryEl.textContent = "Best: — (0)";
+      }
+      const labelName = currentPlayerName || "Guest";
+      currentPlayerTagEl.textContent = `Player: ${labelName} · Run: ${runScore}`;
+    }
+
+    function renderLeaderboardModal() {
+      const top10 = getRankedTop10();
+      leaderboardListEl.innerHTML = "";
+      if (top10.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "No scores recorded yet. Play and hit targets!";
+        leaderboardListEl.appendChild(li);
+        return;
+      }
+      top10.forEach((entry, index) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span><span class="rank-badge">#${index + 1}</span>${escapeHtml(entry.name)}</span><span class="pts-badge">${entry.points} pts</span>`;
+        leaderboardListEl.appendChild(li);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function openLeaderboard() {
+      gamePaused = true;
+      renderLeaderboardModal();
+      leaderboardModal.classList.remove("hidden");
+    }
+
+    function closeLeaderboard() {
+      leaderboardModal.classList.add("hidden");
+      if (currentPlayerName) {
+        gamePaused = false;
+      }
+    }
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = playerNameInput.value.trim();
+      if (!name) return;
+      currentPlayerName = name;
+      runScore = 0;
+      addPointsForPlayer(currentPlayerName, 0);
+      loginModal.classList.add("hidden");
+      leaderboardModal.classList.add("hidden");
+      gamePaused = false;
+      refreshScoreHUD();
+    });
+
+    loginViewLbBtn.addEventListener("click", () => {
+      renderLeaderboardModal();
+      leaderboardModal.classList.remove("hidden");
+    });
+
+    lbToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openLeaderboard();
+    });
+
+    closeLbBtn.addEventListener("click", () => {
+      closeLeaderboard();
+    });
+
+    switchPlayerBtn.addEventListener("click", () => {
+      leaderboardModal.classList.add("hidden");
+      loginModal.classList.remove("hidden");
+      gamePaused = true;
+      playerNameInput.focus();
+    });
+
+    refreshScoreHUD();
+
+    // Three.js Scene Setup
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x20262e);
 
@@ -94,7 +374,6 @@
     dirLight.position.set(10, 20, 10);
     scene.add(dirLight);
 
-    // Ground + Grid
     const ground = new THREE.Mesh(
       new THREE.BoxGeometry(60, 0.2, 60),
       new THREE.MeshStandardMaterial({ color: 0x383838 })
@@ -103,7 +382,6 @@
     scene.add(ground);
     scene.add(new THREE.GridHelper(60, 20));
 
-    // Enemy PNG textures with automatic fallback color if missing
     const loader = new THREE.TextureLoader();
     function makeMaterial(file, fallbackHex) {
       const mat = new THREE.MeshStandardMaterial({ color: fallbackHex });
@@ -116,9 +394,7 @@
           mat.needsUpdate = true;
         },
         undefined,
-        () => {
-          // Keep fallback color if PNG is not in the folder yet
-        }
+        () => {}
       );
       return mat;
     }
@@ -127,12 +403,10 @@
     const shirtMat = makeMaterial("shirt_skin.png", 0x5f7a44);
     const headMat = makeMaterial("Insamam.png", 0xf0c29b);
 
-    // Player root (XZ movement; local -Z is forward) matching soldier proportions + blank face
+    // Player root (XZ movement; local -Z is forward)
     const player = new THREE.Group();
     scene.add(player);
 
-    const playerPantMat = new THREE.MeshStandardMaterial({ color: 0x2f3e46 });
-    const playerShirtMat = new THREE.MeshStandardMaterial({ color: 0xff8800 });
     const playerBlankFaceMat = new THREE.MeshStandardMaterial({ color: 0xf2d2b6, map: null });
 
     const pLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.26), pantMat);
@@ -151,12 +425,12 @@
     pRightArm.position.set(0.48, 1.325, 0);
     pRightArm.rotation.x = -0.35;
 
-    const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), playerBlankFaceMat);
+    const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), playerBlankFaceMat);
     pHead.position.set(0, 2.025, 0);
 
     player.add(pLeftLeg, pRightLeg, pTorso, pLeftArm, pRightArm, pHead);
 
-    // AK-47 silhouette group held on the right side by the player's right hand (pointing toward -Z)
+    // AK-47 silhouette group held on the right side (pointing toward -Z)
     const ak47 = new THREE.Group();
     ak47.position.set(0.56, 1.08, -0.32);
     player.add(ak47);
@@ -197,7 +471,6 @@
     grip.rotation.x = 0.35;
     ak47.add(grip);
 
-    // Exact nozzle tip anchor (only spawn point for projectiles)
     const gunMuzzle = new THREE.Object3D();
     gunMuzzle.position.set(0, 0.03, -1.44);
     ak47.add(gunMuzzle);
@@ -233,6 +506,7 @@
     }
 
     pad.addEventListener("pointerdown", (e) => {
+      if (gamePaused) return;
       e.stopPropagation();
       activePointerId = e.pointerId;
       pad.setPointerCapture(e.pointerId);
@@ -254,10 +528,9 @@
     pad.addEventListener("pointerup", resetStick);
     pad.addEventListener("pointercancel", resetStick);
 
-    // Build a round-and-pointy projectile oriented along -Z (forward)
     function createPointyRoundProjectile() {
       const dart = new THREE.Group();
-      const projMat = new THREE.MeshBasicMaterial({ color: 0x7c4a21 });
+      const projMat = new THREE.MeshBasicMaterial({ color: 0x8b4513 });
 
       const roundBack = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), projMat);
       roundBack.position.set(0, 0, 0.08);
@@ -271,17 +544,15 @@
       return dart;
     }
 
-    // Tap/click canvas to fire from the AK-47 nozzle ONLY
     const balls = [];
     const enemies = [];
-    let score = 0;
-    const scoreEl = document.getElementById("score");
 
     const muzzleWorldPos = new THREE.Vector3();
     const muzzleWorldQuat = new THREE.Quaternion();
     const fireDirXZ = new THREE.Vector3();
 
     renderer.domElement.addEventListener("pointerdown", (e) => {
+      if (gamePaused) return;
       if (e.clientX > window.innerWidth - 150 && e.clientY > window.innerHeight - 150) return;
 
       player.updateMatrixWorld(true);
@@ -336,8 +607,6 @@
       enemies.push(soldier);
     }
 
-    statusEl.textContent = "Ready: WASD / Right Stick to move | Click / Tap to shoot";
-
     let spawnTimer = 0;
     let lastTime = performance.now();
 
@@ -346,77 +615,82 @@
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      let moveX = stickX;
-      let moveZ = stickZ;
-      if (keys["w"] || keys["arrowup"]) moveZ -= 1;
-      if (keys["s"] || keys["arrowdown"]) moveZ += 1;
-      if (keys["a"] || keys["arrowleft"]) moveX -= 1;
-      if (keys["d"] || keys["arrowright"]) moveX += 1;
+      if (!gamePaused) {
+        let moveX = stickX;
+        let moveZ = stickZ;
+        if (keys["w"] || keys["arrowup"]) moveZ -= 1;
+        if (keys["s"] || keys["arrowdown"]) moveZ += 1;
+        if (keys["a"] || keys["arrowleft"]) moveX -= 1;
+        if (keys["d"] || keys["arrowright"]) moveX += 1;
 
-      const inputLen = Math.hypot(moveX, moveZ);
-      if (inputLen > 1) {
-        moveX /= inputLen;
-        moveZ /= inputLen;
-      }
+        const inputLen = Math.hypot(moveX, moveZ);
+        if (inputLen > 1) {
+          moveX /= inputLen;
+          moveZ /= inputLen;
+        }
 
-      player.position.x += moveX * 7 * dt;
-      player.position.z += moveZ * 7 * dt;
-      player.position.y = 0;
-      if (Math.hypot(moveX, moveZ) > 0.05) {
-        player.rotation.y = Math.atan2(-moveX, -moveZ);
-      }
+        player.position.x += moveX * 7 * dt;
+        player.position.z += moveZ * 7 * dt;
+        player.position.y = 0;
+        if (Math.hypot(moveX, moveZ) > 0.05) {
+          player.rotation.y = Math.atan2(-moveX, -moveZ);
+        }
 
-      const isPortrait = window.innerHeight > window.innerWidth;
-      const camZOffset = isPortrait ? 11.5 : 7.5;
-      const camYOffset = isPortrait ? 5.5 : 4.2;
-      camera.position.set(player.position.x, camYOffset, player.position.z + camZOffset);
-      camera.lookAt(player.position.x, 1.5, player.position.z);
+        const isPortrait = window.innerHeight > window.innerWidth;
+        const camZOffset = isPortrait ? 11.5 : 7.5;
+        const camYOffset = isPortrait ? 5.5 : 4.2;
+        camera.position.set(player.position.x, camYOffset, player.position.z + camZOffset);
+        camera.lookAt(player.position.x, 1.5, player.position.z);
 
-      for (let i = balls.length - 1; i >= 0; i--) {
-        const b = balls[i];
-        b.userData.age += dt;
-        b.position.x += b.userData.dir.x * 22 * dt;
-        b.position.z += b.userData.dir.z * 22 * dt;
+        for (let i = balls.length - 1; i >= 0; i--) {
+          const b = balls[i];
+          b.userData.age += dt;
+          b.position.x += b.userData.dir.x * 22 * dt;
+          b.position.z += b.userData.dir.z * 22 * dt;
 
-        let hit = false;
-        for (let j = enemies.length - 1; j >= 0; j--) {
-          const e = enemies[j];
-          if (Math.hypot(b.position.x - e.position.x, b.position.z - e.position.z) < 1.0) {
-            scene.remove(e);
-            enemies.splice(j, 1);
-            hit = true;
-            score += 10;
-            scoreEl.textContent = `Score: ${score}`;
-            break;
+          let hit = false;
+          for (let j = enemies.length - 1; j >= 0; j--) {
+            const e = enemies[j];
+            if (Math.hypot(b.position.x - e.position.x, b.position.z - e.position.z) < 1.0) {
+              scene.remove(e);
+              enemies.splice(j, 1);
+              hit = true;
+              runScore += 10;
+              if (currentPlayerName) {
+                addPointsForPlayer(currentPlayerName, 10);
+              }
+              refreshScoreHUD();
+              break;
+            }
+          }
+          if (hit || b.userData.age > 2.5) {
+            scene.remove(b);
+            balls.splice(i, 1);
           }
         }
-        if (hit || b.userData.age > 2.5) {
-          scene.remove(b);
-          balls.splice(i, 1);
-        }
-      }
 
-      spawnTimer += dt;
-      if (spawnTimer >= 2.0) {
-        spawnTimer = 0;
-        spawnSoldier();
-      }
-
-      for (let i = enemies.length - 1; i >= 0; i--) {
-        const e = enemies[i];
-        e.userData.age += dt;
-        const dx = player.position.x - e.position.x;
-        const dz = player.position.z - e.position.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist > 0.1) {
-          e.position.x += (dx / dist) * 5 * dt;
-          e.position.z += (dz / dist) * 5 * dt;
-          e.position.y = 0;
-          e.rotation.y = Math.atan2(dx, dz);
+        spawnTimer += dt;
+        if (spawnTimer >= 2.0) {
+          spawnTimer = 0;
+          spawnSoldier();
         }
-        if (dist < 1.0 || e.userData.age > 15) {
-          scene.remove(e);
-          enemies.splice(i, 1);
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          e.userData.age += dt;
+          const dx = player.position.x - e.position.x;
+          const dz = player.position.z - e.position.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.1) {
+            e.position.x += (dx / dist) * 5 * dt;
+            e.position.z += (dz / dist) * 5 * dt;
+            e.position.y = 0;
+            e.rotation.y = Math.atan2(dx, dz);
+          }
+          if (dist < 1.0 || e.userData.age > 15) {
+            scene.remove(e);
+            enemies.splice(i, 1);
+          }
         }
       }
 
