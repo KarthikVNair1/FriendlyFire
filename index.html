@@ -135,19 +135,19 @@
     const playerShirtMat = new THREE.MeshStandardMaterial({ color: 0xff8800 });
     const playerBlankFaceMat = new THREE.MeshStandardMaterial({ color: 0xf2d2b6, map: null });
 
-    const pLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.26), PantMat);
+    const pLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.26), pantMat);
     pLeftLeg.position.set(-0.18, 0.425, 0);
 
-    const pRightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.26), PantMat);
+    const pRightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.26), pantMat);
     pRightLeg.position.set(0.18, 0.425, 0);
 
-    const pTorso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.36), ShirtMat);
+    const pTorso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.36), shirtMat);
     pTorso.position.set(0, 1.325, 0);
 
-    const pLeftArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.24), ShirtMat);
+    const pLeftArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.24), shirtMat);
     pLeftArm.position.set(-0.48, 1.325, 0);
 
-    const pRightArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.24), ShirtMat);
+    const pRightArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.24), shirtMat);
     pRightArm.position.set(0.48, 1.325, 0);
     pRightArm.rotation.x = -0.35;
 
